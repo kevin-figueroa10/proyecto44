@@ -5,28 +5,30 @@ import {
   query, 
   where, 
   getDocs,
-  orderBy,
   runTransaction
 } from 'firebase/firestore';
+import { getAllCategories } from './categoryService';
 
 const COLLECTION_NAME = 'transactions';
 
 export const getTransactionsByUserId = async (userId) => {
   try {
+    // Usar solo un filtro where para evitar requerir índice compuesto
     const q = query(
       collection(db, COLLECTION_NAME),
-      where('userId', '==', userId),
-      orderBy('date', 'desc')
+      where('userId', '==', userId)
     );
     const querySnapshot = await getDocs(q);
     const transactions = [];
     querySnapshot.forEach((doc) => {
       transactions.push({ id: doc.id, ...doc.data() });
     });
-    return transactions;
+    // Ordenar por fecha descendente en JavaScript
+    return transactions.sort((a, b) => b.date.localeCompare(a.date));
   } catch (error) {
-    console.error("Error al obtener transacciones: ", error);
-    throw error;
+    console.warn("Error al obtener transacciones (retornando vacío): ", error.message);
+    // Retornar array vacío en lugar de lanzar error para que la app siga funcionando
+    return [];
   }
 };
 
@@ -121,6 +123,5 @@ export const getUserAccounts = async (userId) => {
 };
 
 export const getCategories = async () => {
-  const snap = await getDocs(collection(db, 'categories'));
-  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  return await getAllCategories();
 };

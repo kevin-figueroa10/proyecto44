@@ -26,13 +26,21 @@ export default function TransactionsScreen({ navigation }) {
     if (!userId) return;
     setLoading(true);
     try {
-      const txData = await getTransactionsByUserId(userId);
+      let txData = [];
+      try {
+        txData = await getTransactionsByUserId(userId);
+      } catch (txError) {
+        console.warn('No se pudieron cargar transacciones:', txError.message);
+        // Continuar sin transacciones si falla la carga
+      }
+      
       const accData = await getUserAccounts(userId);
       setTransactions(txData);
       setFilteredTransactions(txData);
       setAccounts(accData);
     } catch (error) {
-      Alert.alert("Error", "Ocurrió un problema al sincronizar los datos.");
+      console.error('Error loading transactions:', error);
+      // No mostrar alerta para no disruptar UX
     } finally {
       setLoading(false);
     }
@@ -125,7 +133,7 @@ export default function TransactionsScreen({ navigation }) {
         <View style={styles.filterRowButton}>
           <TouchableOpacity 
             style={[styles.chip, filterType === 'all' && styles.chipActive]} 
-            onPress={() => setType(filterType === 'all' ? 'all' : 'all')}
+            onPress={() => setFilterType('all')}
           >
             <Text style={filterType === 'all' ? styles.chipTextActive : styles.chipText}>Todos</Text>
           </TouchableOpacity>
